@@ -261,11 +261,13 @@ class Worker(threading.Thread):
                         cfg["clips"]["whole"] = True
                         for key in ("longform", "long_clips", "sport", "pipeline", "rate", "edit", "focus"):
                             cfg["clips"].pop(key, None)
-                    if payload.get("manual"):
+                    if payload.get("manual") is not None:
                         # The person named the cuts. Skip scoring, and keep
                         # the frame whole unless they asked for tracking.
-                        cfg["clips"]["manual"] = payload["manual"]
-                        cfg["clips"]["crop"] = payload["manual"].get("crop") or "letterbox"
+                        # `is not None`: an empty dict is still a manual job.
+                        manual_spec = payload["manual"] if isinstance(payload["manual"], dict) else {}
+                        cfg["clips"]["manual"] = manual_spec
+                        cfg["clips"]["crop"] = manual_spec.get("crop") or "letterbox"
                         cfg["clips"]["outro"] = False
                         for key in ("longform", "long_clips", "sport", "pipeline", "rate", "edit", "focus", "whole"):
                             cfg["clips"].pop(key, None)
@@ -740,7 +742,7 @@ class Worker(threading.Thread):
             # writes their titles, and those fall back to plain ones without
             # it: such a job finishes with no model at all.
             return
-        if payload.get("manual"):
+        if payload.get("manual") is not None:
             # Manual cuts never ask the model which moments to keep, and
             # titles fall back to the timestamps.
             return

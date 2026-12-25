@@ -17,6 +17,7 @@ from analysis.fusion import find_clips
 from analysis.metadata import ClipMetadata, generate_metadata_batch
 from core import cancel, progress
 from core.binaries import ffprobe
+from core.manual_cuts import MIN_CLIP_SECONDS
 from core.models import ClipCandidate, RenderedClip, Segment
 from core.outcome import (
     RendersFailedError,
@@ -282,7 +283,10 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
 
     convert_slow_source(video, config)
     whole = bool(config["clips"].get("whole"))
+    # A manual spec is a dict. An empty dict is still a manual job: dict
+    # truthiness would treat {} as "not manual" and run the expensive passes.
     manual = config["clips"].get("manual")
+    manual_requested = manual is not None
     if whole:
         config = {**config, "clips": {**config["clips"], "outro": False}}
         for key in ("rate", "edit", "focus", "pipeline", "sport"):
@@ -396,7 +400,7 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
     signals_out: dict = {}
 
     def _extract_signals() -> None:
-        if whole or manual:
+        if whole or manual_requested:
             return
         try:
             from analysis.audio_features import extract_audio_features
@@ -426,7 +430,7 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
         from plugins import gaming as gaming_plugins
 
         gaming_detector = gaming_plugins.is_detector(config["clips"]["pipeline"], data_dir)
-    gaming_scoring = not whole and not manual and modes.gaming_scoring(config) and (
+    gaming_scoring = not whole and not manual_requested and modes.gaming_scoring(config) and (
         not config["clips"].get("pipeline") or gaming_detector
     )
     # A match (the Sports toggle, sports/): scored for its moments with the
@@ -435,7 +439,7 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
     known_games = list(getattr(video, "games", None) or []) or db.video_games(video.video_id)
 
     def _fetch_hype() -> None:
-        if whole or manual:
+        if whole or manual_requested:
             return
         try:
             from analysis.hype import audience_signals
@@ -497,7 +501,7 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
             print(f"      Listening for: {hint[:120]}{'…' if len(hint) > 120 else ''}")
     # Manual cuts with captions off need no transcript: the ranges are already
     # chosen, and Whisper is the slow, hot stage on a CPU.
-    if manual and not config["clips"].get("captions", True):
+    if manual_requested and not config["clips"].get("captions", True):
         print("      Manual cuts, captions off — skipping transcription")
         segments = []
         content_lang = "en" if forced_lang == "auto" else forced_lang
@@ -531,7 +535,7 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
     cancel.wait(hype_thread, 60, video.video_id)  # network fetch; hard cap so it never stalls
     if sounds_thread is not None:
         cancel.wait(sounds_thread, 900, video.video_id)  # done long before Whisper, bar a stuck decode
-    llm = None if manual else create_backend(_with_usable_model(config["llm"]))
+    llm = None if manual_requested else create_backend(_with_usable_model(config["llm"]))
     gaming_profile, sport_profile, chat, sounds = None, None, None, None
     if match is not None:
         sport_profile, chat, sounds = match.finish(hype_out)
@@ -546,12 +550,12 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
         from plugins import steps as plugin_steps
 
         find_config = plugin_steps.shortlist_config(config)
-    if manual:
+    if manual_requested:
         from core.manual_cuts import ManualCutError, clock, plan_cuts
 
         intent, rejections = None, []
         try:
-            ranges = plan_cuts(manual, video.duration)
+            ranges = plan_cuts(manual if isinstance(manual, dict) else {}, video.duration)
         except ManualCutError as e:
             raise ValueError(str(e)) from e
         candidates = [
@@ -600,6 +604,10 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
         candidates = _refine_windows(sport_profile, candidates, video, segments, config)
     window = config["clips"].get("window")
     if window and candidates:
+        if not isinstance(window, dict):
+            raise ValueError(
+                f"clips.window must be a dict with from/to times, got {type(window).__name__}"
+            )
         candidates = _keep_inside_window(candidates, window, video.duration, config)
     step_report = []
     if steps_chosen and candidates:
@@ -682,7 +690,7 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
     print(f"      Writing titles & hashtags for {len(candidates)} clip(s) (batched)...")
     # A sport's own rules for its clips' titles (basketball: which player to name).
     title_rules = getattr(sport_profile, "title_rules", None) if sport_profile is not None else None
-    if manual:
+    if manual_requested:
         metas = [
             ClipMetadata(
                 title=f"{video.title} {c.hook}".strip()[:95],
@@ -735,7 +743,7 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
     # don't use Ollama, so this pass is wall-clock free. It extracts durable
     # facts/events for FUTURE videos and never touches this run's clips.
     knowledge_thread = None
-    if creator_id is not None and not manual:
+    if creator_id is not None and not manual_requested:
 
         def _learn() -> None:
             try:
@@ -800,7 +808,7 @@ def process_video(url: str, config: dict, db: StateDB, force: bool = False) -> l
         choices over them when the clip has some, and a basketball clip's
         play (its moment and kind) for its framing."""
         opts = _with_choices(gaming_opts, choices.get(_window(candidate)))
-        if (manual or config["clips"].get("guided")) and not (opts or {}).get("crop"):
+        if (manual_requested or config["clips"].get("guided")) and not (opts or {}).get("crop"):
             opts = {**(opts or {}), "crop": config["clips"].get("crop") or "letterbox"}
         moment = _sport_moment(candidate, sport_profile)
         if moment is not None:
@@ -1046,14 +1054,22 @@ def _window(candidate) -> tuple[float, float]:
 
 def _keep_inside_window(candidates, window: dict, duration: float, config: dict):
     """Drop or trim scored clips so every kept clip sits inside the window."""
+    if not isinstance(window, dict):
+        raise ValueError(
+            f"clips.window must be a dict with from/to times, got {type(window).__name__}"
+        )
     start = float(window.get("from") or 0.0)
     end = float(window["to"]) if window.get("to") is not None else float(duration)
-    min_duration = float(config["clips"].get("min_duration", 1.0))
+    min_duration = float(config["clips"].get("min_duration", MIN_CLIP_SECONDS))
+    # Scoring keeps clips down to min_duration - 1s because they land on
+    # sentence boundaries (analysis/highlights.py). Use that same floor after
+    # window trimming, and never keep a clip shorter than a planned cut.
+    shortest = max(MIN_CLIP_SECONDS, min_duration - 1.0)
     kept = []
     for candidate in candidates:
         lo = max(candidate.start, start)
         hi = min(candidate.end, end)
-        if hi - lo < min_duration - 0.5:
+        if hi - lo < shortest:
             continue
         candidate.start = round(lo, 2)
         candidate.end = round(hi, 2)

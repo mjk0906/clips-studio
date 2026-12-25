@@ -63,17 +63,54 @@ fi
 curl -s -X POST "$API/queue/resume" >/dev/null
 echo "Job $JOB_ID is running. Waiting until it finishes..."
 
+POLL_FAILURES=0
+MAX_POLL_FAILURES=12
+
 while true; do
-  STATUS_JSON=$(curl -s "$API/jobs/$JOB_ID")
-  STATUS=$(printf '%s' "$STATUS_JSON" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status") or "")')
-  echo "  $STATUS"
+  if ! STATUS_JSON=$(curl -sf --max-time 10 "$API/jobs/$JOB_ID"); then
+    POLL_FAILURES=$((POLL_FAILURES + 1))
+    echo "  could not read job status ($POLL_FAILURES/$MAX_POLL_FAILURES)"
+    if [ "$POLL_FAILURES" -ge "$MAX_POLL_FAILURES" ]; then
+      echo "Stopped waiting: the engine did not return a job status."
+      exit 1
+    fi
+    sleep 5
+    continue
+  fi
+
+  STATUS=$(printf '%s' "$STATUS_JSON" | python3 -c '
+import json, sys
+try:
+    data = json.load(sys.stdin)
+except Exception:
+    data = None
+status = data.get("status") if isinstance(data, dict) else None
+print(status or "")
+')
+
   case "$STATUS" in
-    done) break ;;
+    queued|running)
+      POLL_FAILURES=0
+      echo "  $STATUS"
+      ;;
+    done)
+      echo "  $STATUS"
+      break
+      ;;
     failed|cancelled)
       echo "Job $STATUS. Log:"
       curl -s "$API/jobs/$JOB_ID/log"
       echo
       exit 1
+      ;;
+    *)
+      POLL_FAILURES=$((POLL_FAILURES + 1))
+      echo "  unexpected job status: ${STATUS:-empty} ($POLL_FAILURES/$MAX_POLL_FAILURES)"
+      if [ "$POLL_FAILURES" -ge "$MAX_POLL_FAILURES" ]; then
+        echo "Stopped waiting: the job response had no usable status."
+        echo "$STATUS_JSON"
+        exit 1
+      fi
       ;;
   esac
   sleep 5
