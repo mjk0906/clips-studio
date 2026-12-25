@@ -29,6 +29,9 @@ services:
       # Inside the compose network Ollama is a service name, not localhost.
       CLIPS_STUDIO_OLLAMA_HOST: http://ollama:11434
       CLIPS_STUDIO_DATA_DIR: /data
+      # One clip at a time. Three CPU encodes at once heat a laptop hard
+      # and, under Apple Silicon emulation, rarely finish sooner.
+      CLIPS_STUDIO_PARALLEL_RENDERS: "1"
       # Windows-locale encoding is not a container problem, but the engine
       # prints titles containing emoji and the default here is ASCII.
       PYTHONIOENCODING: utf-8

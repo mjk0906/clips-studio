@@ -261,6 +261,33 @@ class Worker(threading.Thread):
                         cfg["clips"]["whole"] = True
                         for key in ("longform", "long_clips", "sport", "pipeline", "rate", "edit", "focus"):
                             cfg["clips"].pop(key, None)
+                    if payload.get("manual"):
+                        # The person named the cuts. Skip scoring, and keep
+                        # the frame whole unless they asked for tracking.
+                        cfg["clips"]["manual"] = payload["manual"]
+                        cfg["clips"]["crop"] = payload["manual"].get("crop") or "letterbox"
+                        cfg["clips"]["outro"] = False
+                        for key in ("longform", "long_clips", "sport", "pipeline", "rate", "edit", "focus", "whole"):
+                            cfg["clips"].pop(key, None)
+                    if payload.get("guided"):
+                        # Timestamps plus a subject: score the video, then keep
+                        # only moments inside the window that match the words.
+                        guided = payload["guided"]
+                        cfg["clips"]["guided"] = guided
+                        cfg["clips"]["window"] = {
+                            "from": guided.get("from_time", 0.0),
+                            "to": guided.get("to_time"),
+                        }
+                        if guided.get("focus"):
+                            cfg["clips"]["focus"] = guided["focus"]
+                        if guided.get("clip_duration"):
+                            length = float(guided["clip_duration"])
+                            cfg["clips"]["min_duration"] = max(1.0, min(length, 10.0) if length >= 10 else length)
+                            cfg["clips"]["max_duration"] = length
+                        if guided.get("clip_count"):
+                            cfg["clips"]["max_clips_per_video"] = int(guided["clip_count"])
+                        if guided.get("crop"):
+                            cfg["clips"]["crop"] = guided["crop"]
                     if payload.get("long_clips"):
                         # TikTok monetization requires >60s: target 61-180s clips.
                         cfg["clips"]["min_duration"] = 61
@@ -712,6 +739,10 @@ class Worker(threading.Thread):
             # A plugin pipeline finds the Shorts' moments itself. The AI only
             # writes their titles, and those fall back to plain ones without
             # it: such a job finishes with no model at all.
+            return
+        if payload.get("manual"):
+            # Manual cuts never ask the model which moments to keep, and
+            # titles fall back to the timestamps.
             return
         spec = llm_cfg.get("backend") or ""
         if not is_local(spec):

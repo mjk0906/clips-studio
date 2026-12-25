@@ -245,6 +245,13 @@ values in `config/settings.yaml`:
 |---|---|---|
 | `force` | bool | process again even if this video is already done. A clip you edited is made again with its saved `render_opts` (below) |
 | `max_clips` | int | cap clips from this video |
+| `from_time` | seconds or clock | start of the window to cut, e.g. `90` or `"1:30"`. With any of `to_time`, `clip_duration`, `clip_count` or `cuts`, the job skips scoring and cuts exactly these ranges |
+| `to_time` | seconds or clock | end of that window |
+| `clip_duration` | number | length of each clip, in seconds |
+| `clip_count` | int | how many clips to make, 1–50 |
+| `cuts` | list | exact clips, each `{"start": "1:10", "end": "1:25"}`. Overrides the window |
+| `crop` | string | for a manual cut: `letterbox` (default, whole frame, no face tracking), `center`, or `track` |
+| `instructions` | string | one sentence with the timestamps and the rules, e.g. `"from 1:00 to 3:00 make 5 clips of 20 seconds, no captions"`. Add a subject (`about sixes and wickets`) and the scorer picks moments only inside that window |
 | `min_score` | int | quality bar, 0–100 |
 | `captions` | bool | burn captions in (default true) |
 | `caption_style` | object | font, size, colour, position, `words_per_caption`; `second_speaker` (bool) with `second_speaker_color` burns anyone but the main speaker in another colour |
@@ -407,6 +414,26 @@ A file already on this computer. No download, same pipeline.
 `title` defaults to the filename. **Set `channel`**: creator profiles key off
 it, so an empty one means catchphrase learning and preference history quietly
 do not run for that video. Accepts the same option fields as `POST /jobs`.
+
+To cut a chosen window instead of letting the scorer pick moments:
+
+```json
+{
+  "path": "/app/inbox/match.mp4",
+  "title": "Match",
+  "channel": "me",
+  "from_time": "1:00",
+  "to_time": "3:00",
+  "clip_duration": 20,
+  "clip_count": 5,
+  "captions": false,
+  "force": true
+}
+```
+
+That makes five 20-second clips starting at 1:00. `captions: false` skips
+transcription. The same request can be sent with
+`python scripts/cut_local.py`.
 
 A path that is not a readable video gives `400`:
 

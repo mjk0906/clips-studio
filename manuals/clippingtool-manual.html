@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CLIPPINGTOOL: THE COMPLETE TECHNICAL DOCUMENTATION AND TERMINAL MASTERCLASS</title>
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 16mm 20mm 16mm;
+    @top-left { content: "CLIPPINGTOOL Technical Manual"; font-size: 9px; color: #5c6b7a; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+    @top-right { content: "Clips Kitty / clips-studio"; font-size: 9px; color: #5c6b7a; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+    @bottom-center { content: counter(page); font-size: 10px; color: #334; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  }
+  @page:first { @top-left { content: none; } @top-right { content: none; } @bottom-center { content: none; } }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: #1c2430; font-size: 10.5pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 20pt; color: #0d3b66; margin: 0 0 8px; page-break-before: always; }
+  h1.nobreak { page-break-before: avoid; }
+  h2 { font-size: 14pt; color: #0d3b66; margin: 18px 0 6px; border-bottom: 1px solid #d5dee8; padding-bottom: 3px; }
+  h3 { font-size: 12pt; color: #1b4f72; margin: 14px 0 4px; }
+  h4 { font-size: 11pt; color: #245; margin: 10px 0 4px; }
+  p, li { orphans: 3; widows: 3; }
+  a { color: #0d3b66; }
+  code, pre { font-family: Menlo, Consolas, monospace; font-size: 8.6pt; }
+  code { background: #f2f5f8; padding: 0 3px; }
+  pre { background: #f4f7fa; border: 1px solid #d5dee8; border-left: 3px solid #0d3b66; padding: 8px 10px; white-space: pre-wrap; page-break-inside: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 9pt; page-break-inside: avoid; }
+  th, td { border: 1px solid #cfd8e3; padding: 4px 6px; vertical-align: top; text-align: left; }
+  th { background: #e8eef5; color: #0d3b66; }
+  .cover { page-break-after: always; padding-top: 48mm; }
+  .cover h1 { page-break-before: avoid; font-size: 26pt; line-height: 1.2; }
+  .kicker { letter-spacing: 0.12em; text-transform: uppercase; color: #5c6b7a; font-size: 10pt; }
+  .meta { margin-top: 28px; color: #334; }
+  .toc a { text-decoration: none; }
+  .toc li { margin: 3px 0; }
+  .note { background: #f7f1e8; border-left: 3px solid #b7791f; padding: 8px 10px; margin: 8px 0; }
+  .ok { background: #eef7f1; border-left: 3px solid #2f855a; padding: 8px 10px; margin: 8px 0; }
+  .no { background: #fdeeee; border-left: 3px solid #c53030; padding: 8px 0 8px 10px; margin: 8px 0; }
+  .diagram { font-family: Menlo, Consolas, monospace; font-size: 8pt; background: #f8fafc; border: 1px solid #d5dee8; padding: 10px; white-space: pre; page-break-inside: avoid; }
+  .small { font-size: 9pt; color: #445; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="kicker">Official-style technical textbook</div>
+  <h1 class="nobreak">CLIPPINGTOOL<br>THE COMPLETE TECHNICAL DOCUMENTATION AND TERMINAL MASTERCLASS</h1>
+  <p>A source-verified manual for the local project in <code>clips-studio</code>, published as Clips Kitty and formerly named Clips Studio.</p>
+  <div class="meta">
+    <p><strong>Reader environment:</strong> MacBook Pro M4 Pro, macOS, Zsh, Apple Silicon.</p>
+    <p><strong>Primary source of truth:</strong> the local source tree, not marketing copy.</p>
+    <p><strong>Document date:</strong> 25 December 2026.</p>
+    <p><strong>Rule used throughout:</strong> if a feature is not in the source, it is labelled as not implemented.</p>
+  </div>
+</section>
+
+<h1>Contents</h1>
+<ol class="toc">
+  <li><a href="#c1">1. What this tool is</a></li>
+  <li><a href="#c2">2. Architecture and pipeline</a></li>
+  <li><a href="#c3">3. Feature catalogue and accuracy labels</a></li>
+  <li><a href="#c4">4. Video processing</a></li>
+  <li><a href="#c5">5. Captions and subtitles</a></li>
+  <li><a href="#c6">6. AI clipping and moment selection</a></li>
+  <li><a href="#c7">7. Audio and voice</a></li>
+  <li><a href="#c8">8. Face detection, tracking, and reframing</a></li>
+  <li><a href="#c9">9. Moment tracking and video intelligence</a></li>
+  <li><a href="#c10">10. Terminal masterclass</a></li>
+  <li><a href="#c11">11. Installation on this Mac</a></li>
+  <li><a href="#c12">12. Running the tool</a></li>
+  <li><a href="#c13">13. Command and API reference</a></li>
+  <li><a href="#c14">14. Automation</a></li>
+  <li><a href="#c15">15. Underlying technologies</a></li>
+  <li><a href="#c16">16. Apple Silicon</a></li>
+  <li><a href="#c17">17. Extensions</a></li>
+  <li><a href="#c18">18. Practical projects</a></li>
+  <li><a href="#c19">19. Troubleshooting</a></li>
+  <li><a href="#c20">20. Learning roadmap</a></li>
+  <li><a href="#c21">21. Glossary</a></li>
+  <li><a href="#c22">22. Command index</a></li>
+  <li><a href="#c23">23. Source references</a></li>
+</ol>
+
+<h1 id="c1">1. What this tool is</h1>
+<p>The project on disk is <strong>Clips Kitty</strong>. The repository folder is <code>clips-studio</code>. This manual uses the name CLIPPINGTOOL for the same program, because that is the name requested for the textbook. They are one codebase.</p>
+<p>Clips Kitty turns a long video into shorter clips. A clip is a time range cut out of the source, optionally reframed to a vertical 9:16 picture, optionally captioned, and written as an MP4.</p>
+<p>It solves a specific problem: a long recording contains a few moments worth posting, and finding those moments by hand is slow. The program can either:</p>
+<ul>
+  <li>choose the moments itself, using speech, sound, picture change, and a language model; or</li>
+  <li>cut the exact times you name.</li>
+</ul>
+<p>The supported product shape is a Windows desktop app. On this Mac the practical path already used in this checkout is Docker: the engine listens on <code>127.0.0.1:8765</code>, and Terminal talks to that engine. The README says the desktop app is Windows-only, and that the Python engine should run on macOS but has no Mac build and is untested by the maintainer.</p>
+<div class="note">A live YouTube stream is refused. <code>sources/youtube.py</code> raises an error if <code>is_live</code> is true. Wait until the stream has ended.</div>
+
+<h2>1.1 What it is not</h2>
+<p>It is not a general nonlinear editor, not a face-recognition system, not a voice cloner, and not a semantic video search engine. Those items are classified later as not implemented.</p>
+
+<h1 id="c2">2. Architecture and pipeline</h1>
+<h2>2.1 Processes</h2>
+<div class="diagram">Terminal / clip.sh / cut_local.py / curl
+        |
+        | HTTP 127.0.0.1:8765
+        v
+FastAPI engine  server/api.py
+        |
+        | job queue, one worker
+        v
+core/pipeline.py  process_video()
+        |
+        +-- sources/          download or open the file
+        +-- transcription/    Whisper speech to text
+        +-- analysis/         signals, scoring, titles
+        +-- video/            cut, track, crop, captions, encode
+        +-- video_editor/     trims, mutes, speed, hook, music
+        |
+        v
+SQLite state + clip MP4 files</div>
+
+<p>The desktop UI, when used, is only a client of the same HTTP API. On this Mac the UI container is optional. Clipping does not require it. The browser UI cannot open the native file picker, which is why local files are passed by path.</p>
+
+<h2>2.2 What happens when a video is provided</h2>
+<ol>
+  <li>A job is queued. The queue starts paused until <code>POST /queue/resume</code>.</li>
+  <li><code>process_video()</code> in <code>core/pipeline.py</code> obtains the source. A YouTube, Twitch, or Kick URL is downloaded with yt-dlp. A local file is imported earlier by <code>POST /videos/local</code> and then referred to as <code>local:&lt;id&gt;</code>.</li>
+  <li>Slow codecs AV1, VP9, and HEVC are converted to H.264 when possible.</li>
+  <li>Unless this is a manual cut with captions off, Whisper writes a transcript with word timestamps.</li>
+  <li>The moment finder runs: manual ranges, whole-file mode, a plugin, sports, or the default scorer.</li>
+  <li>Titles are written. Manual cuts use timestamp titles and skip the language model.</li>
+  <li>Each range is rendered by <code>_render_files()</code>: cut, optional edits, framing, captions, encode.</li>
+  <li>Clip rows are stored in SQLite. Files land under the data directory, <code>clips/&lt;channel&gt;/&lt;title&gt; [id]/</code>.</li>
+</ol>
+
+<h2>2.3 How timestamps are generated</h2>
+<p>There are three timestamp sources, and they are not the same thing.</p>
+<ul>
+  <li><strong>Manual timestamps</strong> come from you. <code>core/manual_cuts.py</code> parses seconds or a clock such as <code>1:30</code> and builds exact start/end pairs.</li>
+  <li><strong>AI timestamps</strong> come from candidate windows proposed from the transcript and from audio/visual peaks, then fitted toward sentence boundaries in <code>analysis/highlights.py</code>.</li>
+  <li><strong>Word timestamps</strong> come from Whisper with <code>word_timestamps=True</code>. Caption lines are built from those word times.</li>
+</ul>
+
+<h2>2.4 How a clip is extracted</h2>
+<p><code>video/cutter.py</code> <code>cut_clip()</code> calls FFmpeg with a fast seek <code>-ss</code> before <code>-i</code>, a duration <code>-t</code>, constant frame rate <code>-fps_mode cfr</code>, AAC audio, and the selected H.264 encoder. This cut re-encodes. It is not a stream copy. The comment in that file says vertical conversion is not done there; that is <code>video/cropper.py</code>.</p>
+
+<h2>2.5 Render order</h2>
+<p><code>_render_files()</code> builds captions, cuts the source range, applies an edit list if one exists, then frames the clip. Framing depends on mode: speaker tracking, centre crop, letterbox, podcast, gaming layout, sports ball tracking, vertical-live whole frame, or landscape long-form. Captions are burned with the FFmpeg <code>subtitles</code> filter. The finished file uses <code>+faststart</code>.</p>
+
+<h1 id="c3">3. Feature catalogue and accuracy labels</h1>
+<p>Every later claim uses one of these labels.</p>
+<table>
+  <tr><th>Label</th><th>Meaning</th></tr>
+  <tr><td>A. Implemented</td><td>Present in this source tree and reachable from the engine or its scripts.</td></tr>
+  <tr><td>B. Configuration</td><td>Implemented, but turned on by settings, a job field, or an optional model download.</td></tr>
+  <tr><td>C. External integration</td><td>Possible with another tool beside this project. Not built in.</td></tr>
+  <tr><td>D. Source change</td><td>Would require editing this project. This manual does not make that change.</td></tr>
+  <tr><td>E. Not supported</td><td>Not present, and not a realistic switch you can flip.</td></tr>
+</table>
+
+<table>
+  <tr><th>Capability</th><th>Label</th><th>Where</th></tr>
+  <tr><td>YouTube / Twitch / Kick download</td><td>A</td><td><code>sources/youtube.py</code>, <code>twitch.py</code>, <code>kick.py</code></td></tr>
+  <tr><td>Local file import</td><td>A</td><td><code>POST /videos/local</code>, suffixes in <code>server/api.py</code></td></tr>
+  <tr><td>Exact timestamp cuts</td><td>A</td><td><code>core/manual_cuts.py</code></td></tr>
+  <tr><td>AI moment scoring</td><td>A</td><td><code>analysis/fusion.py</code></td></tr>
+  <tr><td>Burned captions</td><td>A</td><td><code>video/captions.py</code></td></tr>
+  <tr><td>SRT and VTT export</td><td>B</td><td><code>multilingual/subtitles.py</code>, translate export job</td></tr>
+  <tr><td>Face tracking crop</td><td>A</td><td><code>video/tracker.py</code>, YOLOv8 pose</td></tr>
+  <tr><td>Active speaker</td><td>A</td><td><code>video/asd.py</code>, TalkNet</td></tr>
+  <tr><td>Second-speaker caption colour</td><td>B</td><td><code>analysis/voice_turns.py</code></td></tr>
+  <tr><td>Loudness normalisation</td><td>A</td><td><code>video/encoding.py</code>, FFmpeg loudnorm</td></tr>
+  <tr><td>Dubbing</td><td>B</td><td><code>multilingual/dub.py</code>, Piper TTS</td></tr>
+  <tr><td>Soccer and basketball moments</td><td>B</td><td><code>sports/</code></td></tr>
+  <tr><td>Cricket-specific detection</td><td>E</td><td><code>GET /sports</code> lists soccer and basketball only</td></tr>
+  <tr><td>Face recognition / identity</td><td>E</td><td>not in source</td></tr>
+  <tr><td>Emotion recognition</td><td>E</td><td>not in source</td></tr>
+  <tr><td>Voice cloning</td><td>E</td><td>not in source</td></tr>
+  <tr><td>Noise removal / voice isolation</td><td>E</td><td>not in source</td></tr>
+  <tr><td>Semantic video search</td><td>E</td><td>not in source</td></tr>
+  <tr><td>Live stream capture</td><td>E</td><td>YouTube live URLs are refused</td></tr>
+  <tr><td>Dry-run analysis with no render</td><td>E</td><td>no such job flag was found</td></tr>
+</table>
+
+<h1 id="c4">4. Video processing</h1>
+<h2>4.1 Input formats</h2>
+<p><code>server/api.py</code> accepts local files with these suffixes: <code>.mp4 .mov .mkv .webm .m4v .avi .flv .ts .mpg .mpeg .wmv .m2ts .mts</code>. The file must contain a video stream. H.264 is copied into the engine store. HEVC, AV1, and VP9 are copied and later converted to H.264. Other codecs are re-encoded at import.</p>
+
+<h2>4.2 Downloading</h2>
+<p>YouTube download prefers H.264 up to 1080p plus M4A audio. The comment in <code>sources/youtube.py</code> says AV1 is avoided because later decode passes are slow. Twitch and Kick have their own downloaders. A local file is not downloaded.</p>
+<p>On this Mac, a file given to Docker must be visible inside the container. The compose file mounts the project at <code>/app</code>, so <code>inbox/video.mp4</code> is <code>/app/inbox/video.mp4</code>.</p>
+
+<h2>4.3 Cutting, trimming, multiple clips</h2>
+<p>Implemented:</p>
+<ul>
+  <li>AI ranges chosen by the scorer.</li>
+  <li>Manual ranges from <code>from_time</code>, <code>to_time</code>, <code>clip_duration</code>, <code>clip_count</code>, or <code>cuts</code>.</li>
+  <li>One whole-file clip with <code>whole: true</code>.</li>
+  <li>Re-cut of an existing clip with <code>POST /clips/{id}/render</code> and new <code>start</code>/<code>end</code>.</li>
+  <li>Internal trims inside a clip with <code>render_opts.edit.keep</code>.</li>
+</ul>
+<p>Long-form modes in <code>longform/profiles.py</code> can also write 16:9 output: <code>short_clips</code>, <code>clips_140</code>, <code>highlights</code>, and <code>edited_stream</code>. Highlights joins selected ranges into one 8 to 20 minute video. Edited stream removes dead air.</p>
+<p>There is no general “merge any two user files” command. Sports reels join clips the sports pipeline already made. That is not a free-form merger.</p>
+
+<h2>4.4 Aspect ratio and reframing</h2>
+<p>Default Shorts output is vertical. <code>video/cropper.py</code> documents three modes:</p>
+<ul>
+  <li><code>track</code>: a moving 9:16 crop that follows a path.</li>
+  <li><code>split</code>: webcam band plus game band.</li>
+  <li><code>fit_blur</code>: the full width fitted into the vertical frame, with a blurred copy filling the empty top and bottom.</li>
+</ul>
+<p>Manual jobs default to letterbox, which this code renders as <code>fit_blur</code> with no subject region, so the whole frame is kept. Crop <code>center</code> uses a fixed centre path. Crop <code>track</code> runs the detector.</p>
+<p>Long-form output is 1920x1080. Vertical Live keeps an already vertical source.</p>
+
+<h2>4.5 Frame rate, compression, encoding</h2>
+<p>Cuts force constant frame rate. Encoding is chosen in <code>video/encoding.py</code>: NVENC, AMF, QSV, VideoToolbox, then CPU <code>libx264 -preset veryfast -crf 20</code>. The choice is a real test encode, not a name check. Config key: <code>video.encoder</code> = <code>auto|nvenc|amf|qsv|videotoolbox|cpu</code>.</p>
+<p>The Docker engine image used on this Mac is the published amd64 image and runs under emulation. Do not assume VideoToolbox is active inside that container. The source supports VideoToolbox when the process running FFmpeg can use it.</p>
+
+<h2>4.6 Colour</h2>
+<p><code>video/filters.py</code> presets: <code>none, vibrant, warm, cool, cinematic, vintage, bw, fade, golden, tealorange, cleangirl, pinkglow, peachy, dreamy, coast, glow</code>. Manual adjustments: brightness, saturation, contrast, temperature, tint, sharpen, vignette. These are FFmpeg filter chains applied at render time.</p>
+
+<h2>4.7 Audio-video sync</h2>
+<p>Final audio uses <code>aresample=async=1</code> so a rewritten timeline stays aligned. Constant frame rate is forced for the same reason. See <code>video/encoding.py</code> and <code>video/cutter.py</code>.</p>
+
+<h2>4.8 Output locations</h2>
+<p>In Docker, data lives on the volume mounted at <code>/data</code> because <code>CLIPS_STUDIO_DATA_DIR=/data</code>. Copy results out with:</p>
+<pre>docker compose cp engine:/data/clips ./my-clips</pre>
+<p>A native checkout uses <code>paths.data_dir</code> from <code>config/settings.yaml</code>, default <code>data</code>.</p>
+
+<h2>4.9 Using FFmpeg yourself</h2>
+<p>The engine calls FFmpeg as a subprocess. You can also run FFmpeg directly. That is independent of Clips Kitty. Example of an accurate re-encoded cut:</p>
+<pre>ffmpeg -ss 60 -i input.mp4 -t 20 -c:v libx264 -c:a aac -fps_mode cfr out.mp4</pre>
+<p>The engine’s own cut is more specific: it adds encoder selection, loudness, and optional caption burn. Direct FFmpeg does not run Whisper, scoring, or tracking.</p>
+
+<h1 id="c5">5. Captions and subtitles</h1>
+<h2>5.1 Speech recognition</h2>
+<p>Local transcription is <code>transcription/transcriber.py</code>, using faster-whisper, which runs Whisper through CTranslate2.</p>
+<p>Settings in <code>config/settings.yaml</code>:</p>
+<ul>
+  <li><code>whisper.model: auto</code> means large-v3-turbo on CUDA, and <code>small</code> on CPU.</li>
+  <li>Allowed sizes named in the settings comment: <code>tiny, base, small, medium, large-v3, large-v3-turbo</code>.</li>
+  <li><code>whisper.device: auto</code> means CUDA if available, otherwise CPU.</li>
+  <li><code>content_language: auto</code> lets Whisper detect the language. A forced code such as <code>en</code> or <code>hi</code> overrides detection.</li>
+</ul>
+<p>The transcribe call uses <code>vad_filter=True</code>, <code>beam_size=1</code>, <code>condition_on_previous_text=False</code>, and <code>word_timestamps=True</code>. VAD means voice activity detection: quiet non-speech stretches are skipped. Word timestamps are what make karaoke-style highlighting possible.</p>
+<p>Larger Whisper models are generally more accurate and slower. This manual does not invent accuracy percentages; the source does not publish a measured word-error rate.</p>
+<p>Cloud transcription is optional: <code>transcription.backend</code> can be <code>openai</code>, <code>openrouter</code>, or <code>xai</code> on the user’s own key. Default is <code>local</code>. Cloud use sends audio off the machine.</p>
+<p>Limits: music, crosstalk, names, and overlapping speech cause mistakes. A cached transcript is reused on a later run of the same video id.</p>
+<p>Manual cuts with captions off skip transcription entirely. That is why they are faster.</p>
+
+<h2>5.2 How captions are built</h2>
+<p><code>video/captions.py</code> groups words into lines. Default style:</p>
+<table>
+  <tr><th>Field</th><th>Default</th><th>Notes</th></tr>
+  <tr><td>font</td><td>Arial</td><td>Must be in the whitelist. Unknown names fall back.</td></tr>
+  <tr><td>font_size</td><td>84</td><td>Clamped to 40–140 on a 1920-tall canvas.</td></tr>
+  <tr><td>color</td><td>#FFFFFF</td><td>Hex RGB.</td></tr>
+  <tr><td>position</td><td>bottom</td><td>bottom, middle, or top.</td></tr>
+  <tr><td>words_per_caption</td><td>3</td><td>Words shown together.</td></tr>
+  <tr><td>uppercase</td><td>true</td><td>Default style.</td></tr>
+  <tr><td>highlight</td><td>false</td><td>When true, the current word uses highlight_color.</td></tr>
+  <tr><td>highlight_color</td><td>#FFE600</td><td>Used only if highlight is true.</td></tr>
+  <tr><td>second_speaker</td><td>false</td><td>Other voices take second_speaker_color.</td></tr>
+  <tr><td>second_speaker_color</td><td>#5CE1FF</td><td>Requires the voice-turn models.</td></tr>
+</table>
+<p>The ASS style written by <code>_header()</code> is bold, with outline 7 and shadow 2, black outline. Those outline and shadow values are fixed in code. There is no job field for caption background colour, line spacing, or a named caption template.</p>
+<p>Fonts in the whitelist: Arial, Arial Black, Impact, Verdana, Tahoma, Trebuchet MS, Segoe UI, Georgia, Comic Sans MS, Courier New, plus script fonts Nirmala UI, Yu Gothic UI, Malgun Gothic, Microsoft YaHei, Leelawadee UI. The whitelist is written for stock Windows fonts. Inside the Linux Docker image, a named Windows font may not exist, and the renderer falls back. This is a real Mac/Docker limitation.</p>
+
+<h2>5.3 Four different “caption” products</h2>
+<table>
+  <tr><th>Product</th><th>Supported?</th><th>What it is</th></tr>
+  <tr><td>Subtitles burned into the video</td><td>Yes</td><td>ASS events rendered by FFmpeg into the MP4. Default for clips.</td></tr>
+  <tr><td>Downloadable SRT or VTT</td><td>Yes, through translate/export</td><td><code>multilingual/subtitles.py</code> writes clip-relative SRT and VTT.</td></tr>
+  <tr><td>Social post text</td><td>Yes</td><td>Title, description, and hashtags stored on the clip. Not the same as burned captions.</td></tr>
+  <tr><td>YouTube title, description, hashtags</td><td>Yes</td><td>Written by the language model, or by timestamp titles on manual cuts.</td></tr>
+</table>
+
+<h2>5.4 Terminal caption operations</h2>
+<p>Burn captions on a YouTube job:</p>
+<pre>curl -s -X POST http://127.0.0.1:8765/jobs \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://www.youtube.com/watch?v=VIDEO_ID","instructions":"from 1:00 to 2:00 make 3 clips of 15 seconds, with captions","force":true}'
+curl -s -X POST http://127.0.0.1:8765/queue/resume</pre>
+<p>Read caption lines:</p>
+<pre>curl -s http://127.0.0.1:8765/clips/CLIP_ID/captions</pre>
+<p>Replace caption text and re-render:</p>
+<pre>curl -s -X PUT http://127.0.0.1:8765/clips/CLIP_ID/captions \
+  -H "Content-Type: application/json" \
+  -d '{"lines":[{"start":0.0,"end":1.4,"text":"corrected line"}]}'</pre>
+<p>Karaoke highlighting for one job:</p>
+<pre>curl -s -X POST http://127.0.0.1:8765/jobs \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://www.youtube.com/watch?v=VIDEO_ID","captions":true,"caption_style":{"highlight":true,"highlight_color":"#FFE600","words_per_caption":3,"position":"bottom"},"force":true}'</pre>
+
+<h2>5.5 What caption customisation is not implemented</h2>
+<p>Not present as user controls: caption background box colour, per-job outline width, per-job shadow, arbitrary font files, bounce or pop animation, profanity masking, and caption presets as saved named templates. Highlight mode is the built-in word-by-word effect. Second-speaker colour is the built-in multi-colour caption feature.</p>
+<p>Translation of caption text is implemented for the languages in <code>multilingual/languages.py</code>: English, Spanish, Portuguese, French, German, Hindi, Indonesian, Japanese, Russian, Arabic, Simplified Chinese, Vietnamese, Filipino, Turkish, Urdu, Bengali, Thai, Korean, Italian. Translation uses the language model. Dubbing uses Piper voices downloaded on demand.</p>
+
+<h2>5.6 Short-form caption practice</h2>
+<p>For Shorts and Reels, the implemented controls that matter are position, size, words per caption, highlight, and keeping text away from the bottom edge. Default bottom placement uses a vertical margin so captions sit above the lowest part of a 9:16 frame. Gaming layouts also have a safe-area setting for platform UI: <code>tiktok</code>, <code>reels</code>, <code>shorts</code>, <code>all</code>, or <code>none</code>. That safe area is a gaming-layout control, not a general caption-style field.</p>
+
+<h1 id="c6">6. AI clipping and moment selection</h1>
+<h2>6.1 Signals</h2>
+<p><code>analysis/audio_features.py</code> decodes mono 16 kHz audio and computes per-second loudness, spikes against a rolling median, burst density, and noisiness. No neural net is used in that pass.</p>
+<p><code>analysis/visual_features.py</code> samples frames through FFmpeg at 2 frames per second, 160x90, and measures motion, scene cuts, and flashes. Reaction scoring with YOLO is done later, only on top candidate windows.</p>
+<p>Default fusion weights in settings: text 0.30, visual 0.20, reaction 0.20, audio 0.20, engagement 0.10. They are required to sum to 1.0.</p>
+
+<h2>6.2 Scoring and selection</h2>
+<p><code>analysis/fusion.py</code> <code>find_clips()</code> is the default finder. The language model proposes transcript moments. Signals add peaks. Scores are normalised within the video. Candidates below <code>clips.min_score</code> (default 55) are rejected. Overlap above <code>analysis.max_overlap</code> 0.4, transcript similarity above 0.7, or segment reuse above 0.4 rejects a duplicate. <code>max_clips_per_video: 0</code> means keep every clip that passes. A job <code>max_clips</code> is clamped by the API to 1–10.</p>
+<p>Long transcripts are chunked: <code>chunk_seconds: 300</code>, overlap 45, and videos longer than 420 seconds use the long-video path. Finalists are reranked in a pool of 8 by default.</p>
+<p><code>focus</code> only adds points. The source comment in <code>analysis/intent.py</code> says a direction never removes a clip. A time written into <code>focus</code> alone is not an exact cut. Exact cuts require the manual fields or an instruction that parses as a manual cut.</p>
+
+<h2>6.3 Instruction parsing</h2>
+<p><code>parse_instructions()</code> reads one sentence. Phrases it understands include <code>from 1:00 to 3:00</code>, <code>5 clips</code>, <code>20 seconds</code>, <code>no captions</code>, <code>with captions</code>, and crop words <code>letterbox</code>, <code>center</code>, <code>track</code>. Clock ranges such as <code>1:10-1:25</code> become exact cuts. Leftover subject words switch the job to guided mode: the scorer runs, then clips outside the window are dropped.</p>
+
+<h2>6.4 Duration and boundaries</h2>
+<p>Default AI clips are fitted between <code>min_duration</code> 10 and <code>max_duration</code> 60 seconds, landing on sentence boundaries where the transcript allows. <code>long_clips</code> changes that to 61–180 seconds. Manual cuts use the duration you asked for and do not have to land on sentences.</p>
+
+<h2>6.5 Sports and gaming</h2>
+<p>Sports mode is soccer or basketball only. Soccer highlights include best, goals, saves, cards, and others listed by <code>GET /sports</code>. Basketball highlights include scoring, dunks, threes, and others. Gaming mode can score a game stream and lay out webcam plus game. These are optional job fields, not the default.</p>
+
+<h2>6.6 Changing the logic</h2>
+<p>Without editing code you can change settings weights, durations, min score, focus, sport, gaming, and manual ranges. Changing the scoring algorithm itself is a source change. Plugins can replace the finder if a plugin is installed. This checkout does not install plugins for you.</p>
+
+<h1 id="c7">7. Audio and voice</h1>
+<table>
+  <tr><th>Function</th><th>Label</th><th>Implementation</th></tr>
+  <tr><td>Speech recognition</td><td>A</td><td>faster-whisper</td></tr>
+  <tr><td>Voice activity detection</td><td>A</td><td>Whisper <code>vad_filter=True</code></td></tr>
+  <tr><td>Loudness normalisation</td><td>A</td><td>FFmpeg <code>loudnorm=I=-14:TP=-1.5:LRA=11</code></td></tr>
+  <tr><td>Audio sync repair</td><td>A</td><td><code>aresample=async=1</code></td></tr>
+  <tr><td>Mute ranges, volume, fades, speed</td><td>A</td><td><code>video_editor/timeline.py</code></td></tr>
+  <tr><td>Music bed with ducking</td><td>A</td><td>edit list <code>music</code></td></tr>
+  <tr><td>Speaker turns for caption colour</td><td>B</td><td>pyannote segmentation + WeSpeaker, optional models</td></tr>
+  <tr><td>Text to speech / dubbing</td><td>B</td><td>Piper, voices downloaded on demand</td></tr>
+  <tr><td>Extract audio as a user command</td><td>C</td><td>use FFmpeg directly; no dedicated Clips Kitty CLI</td></tr>
+  <tr><td>Noise removal, voice isolation, cloning</td><td>E</td><td>not implemented</td></tr>
+</table>
+<p>LUFS is a loudness unit. The engine targets -14 LUFS integrated loudness and -1.5 dB true peak. That is a single-pass loudnorm, documented in <code>video/encoding.py</code> as less exact than a two-pass measure and cheaper for short clips. EBU R128 is the broadcast loudness family that LUFS belongs to; the code names the loudnorm target, not a full R128 compliance report.</p>
+<p>Independent audio extract:</p>
+<pre>ffmpeg -i input.mp4 -vn -ac 1 -ar 16000 audio.wav</pre>
+<p>Tighten proposals can suggest removing silence:</p>
+<pre>curl -s -X POST http://127.0.0.1:8765/clips/CLIP_ID/tighten \
+  -H "Content-Type: application/json" \
+  -d '{"silence":true,"fillers":true}'</pre>
+<p>That endpoint proposes keep ranges. It does not by itself rewrite the clip until a render applies them.</p>
+
+<h1 id="c8">8. Face detection, tracking, and reframing</h1>
+<p>These words are not synonyms.</p>
+<ul>
+  <li><strong>Face or person detection</strong> finds a person in a frame. This project uses YOLOv8 pose, <code>yolov8n-pose.pt</code>, sampled at <code>tracking.sample_fps</code> default 8.</li>
+  <li><strong>Tracking</strong> follows that detection across time and builds a crop path.</li>
+  <li><strong>Active speaker detection</strong> asks which visible face matches the audio. <code>video/asd.py</code> uses TalkNet. The source says mouth motion alone is not enough.</li>
+  <li><strong>Face recognition</strong> would name a person. Not implemented.</li>
+  <li><strong>Emotion inference</strong> would label a facial expression. Not implemented.</li>
+</ul>
+<p>Pose keypoints are used so a head can be framed even when a face is not clear. Multiple people can be tracked; the crop follows the chosen subject, and TalkNet is used when the speaker must be chosen. Podcast mode frames shot by shot.</p>
+<p>Letterbox on a manual job skips the detector and shows the whole frame. That is the fast path, and the better default for a wide match.</p>
+<p>Not implemented: face blurring, face masking, identity galleries, and expression scoring.</p>
+<p>Privacy: tracking reads faces in the video you supply. Do not process footage of people who have not agreed to that use. The engine API has no authentication and can read video files, which is why it binds to localhost by default.</p>
+
+<h1 id="c9">9. Moment tracking and video intelligence</h1>
+<p>Implemented analysis includes scene-cut and motion signals, audio spikes, transcript scoring, optional Twitch chat or YouTube most-replayed data, sports score-box reading, and game-sound tagging when those modes are on.</p>
+<p>A practical timestamp list from this tool is the clip list:</p>
+<pre>curl -s http://127.0.0.1:8765/videos/VIDEO_ID/clips</pre>
+<p>Each clip record includes <code>start_s</code>, <code>end_s</code>, <code>score</code>, <code>hook</code>, <code>title</code>, and a score breakdown. That is the built-in important-timestamp output.</p>
+<p>Not implemented: searchable video index, natural-language search over a video, object search, activity recognition as a named feature, and automatic chapter files as a standalone export. Long-form highlight descriptions can contain timestamps that YouTube treats as chapters when published, but that is publishing metadata, not a separate chapter engine.</p>
+<p>A realistic extension for semantic search, not built here, would store transcript lines with start times and search that text. That is label C or D, not a current command.</p>
+
+<h1 id="c10">10. Terminal masterclass</h1>
+<h2>10.1 Terminal, shell, Zsh</h2>
+<p>The terminal is the window. The shell is the program that reads what you type. On this Mac the shell is Zsh. A command is a program name plus arguments. <code>curl -s URL</code> runs the program <code>curl</code> with flag <code>-s</code> and one argument, the URL.</p>
+<h2>10.2 Paths</h2>
+<p>An absolute path starts at <code>/</code>, for example <code>/Users/mjk/Desktop/clippingGitRepo/clips-studio</code>. A relative path starts from the current folder, for example <code>inbox/match.mp4</code>. <code>cd</code> changes the current folder. <code>pwd</code> prints it. <code>ls</code> lists it.</p>
+<h2>10.3 Permissions</h2>
+<p><code>ls -l clip.sh</code> shows whether the file is executable. <code>chmod +x clip.sh</code> adds execute permission. <code>./clip.sh</code> runs the file in the current folder. Without <code>./</code>, Zsh looks along <code>PATH</code>.</p>
+<h2>10.4 Environment, PATH, flags</h2>
+<p>An environment variable is a named value inherited by programs. <code>export DOCKER_DEFAULT_PLATFORM=linux/amd64</code> tells Docker to use the Intel image on this Apple Silicon Mac. <code>PATH</code> is the list of folders searched for commands. A flag starts with <code>-</code> or <code>--</code>.</p>
+<h2>10.5 Streams, pipes, redirection</h2>
+<p>Standard output is the normal result. Standard error is the error text. A pipe <code>|</code> sends one command’s output into the next. Redirection <code>&gt;</code> writes output to a file.</p>
+<pre>curl -s http://127.0.0.1:8765/health
+curl -s http://127.0.0.1:8765/jobs | python3 -m json.tool
+docker compose logs engine &gt; engine.log</pre>
+<h2>10.6 Chaining and scripts</h2>
+<p><code>&amp;&amp;</code> runs the next command only if the previous one succeeded. A shell script is a text file of commands. <code>clip.sh</code> is such a script. Read it before running it: it starts Docker, starts the engine, posts a job, polls status, and copies clips.</p>
+
+<h1 id="c11">11. Installation on this Mac</h1>
+<p>The path that matches this checkout is Docker, because the desktop installer is Windows-only and a local arm64 image build is documented as failing on a missing compiler.</p>
+<ol>
+  <li>Install Docker Desktop if it is not already installed.</li>
+  <li>In Docker Desktop, give the VM enough memory. The project Docker notes say 12 GB and 4 CPUs are the minimum that produced clips; 8 GB analysed a video and then rendered nothing. This machine has more memory, so raising Docker memory and CPUs is reasonable.</li>
+  <li>Open Terminal and start Docker: <code>open -a Docker</code>.</li>
+  <li>Enter the project: <code>cd /Users/mjk/Desktop/clippingGitRepo/clips-studio</code>.</li>
+  <li>Pull the published engine, do not build it: <code>export DOCKER_DEFAULT_PLATFORM=linux/amd64</code> then <code>docker compose pull</code>.</li>
+  <li>Start engine and Ollama: <code>docker compose up -d --no-build engine ollama</code>.</li>
+  <li>Pull a model if AI scoring or title writing will run: <code>docker compose exec ollama ollama pull gemma3:4b</code>.</li>
+</ol>
+<p>Homebrew, a local Python virtual environment, and a local FFmpeg install are needed only if you run the engine outside Docker. The README source path is <code>pip install -r requirements.txt</code>, plus FFmpeg and Ollama on PATH. On this Mac, prefer Docker unless you are deliberately developing the engine.</p>
+<p><code>requirements.txt</code> declares version floors and ceilings. It is not a lockfile of the exact versions inside the pulled image. The image already contains the engine dependencies. Do not treat the host Anaconda Python as the engine runtime when you are using Docker.</p>
+<p>Model weights are files the programs load. Whisper weights, YOLO weights, and the Ollama language model are separate downloads. The first captioned run may download a Whisper model. Ollama models are stored in the Docker volume <code>ollama-models</code>.</p>
+
+<h1 id="c12">12. Running the tool</h1>
+<h2>12.1 Engine</h2>
+<pre>docker compose up -d --no-build engine ollama
+curl -s http://127.0.0.1:8765/health
+curl -s http://127.0.0.1:8765/health/preflight</pre>
+<p><code>serve</code> is the engine command inside the container: <code>python main.py serve</code>. You do not need to type that yourself when Compose starts the container.</p>
+<h2>12.2 Local file</h2>
+<pre>python3 scripts/cut_local.py /app/inbox/VIDEO.mp4 \
+  --instructions "from 1:00 to 2:00 make 3 clips of 15 seconds, with captions" \
+  --title Match --channel me</pre>
+<p><code>cut_local.py</code> flags, from its parser:</p>
+<table>
+  <tr><th>Flag</th><th>Meaning</th><th>Default</th></tr>
+  <tr><td>path</td><td>File path inside the engine</td><td>required</td></tr>
+  <tr><td>--from</td><td>Window start</td><td>unset</td></tr>
+  <tr><td>--to</td><td>Window end</td><td>unset</td></tr>
+  <tr><td>--duration</td><td>Clip length in seconds</td><td>unset</td></tr>
+  <tr><td>--count</td><td>Number of clips</td><td>unset</td></tr>
+  <tr><td>--cut</td><td>One exact range, repeatable</td><td>unset</td></tr>
+  <tr><td>--instructions</td><td>One instruction sentence</td><td>empty</td></tr>
+  <tr><td>--title</td><td>Library title</td><td>empty, engine uses file name</td></tr>
+  <tr><td>--channel</td><td>Creator name</td><td>me</td></tr>
+  <tr><td>--crop</td><td>letterbox, center, or track</td><td>letterbox</td></tr>
+  <tr><td>--no-captions</td><td>Skip burned captions</td><td>off, so captions stay on unless instructions say otherwise</td></tr>
+  <tr><td>--force</td><td>Accepted by the parser</td><td>the script already sends force true</td></tr>
+</table>
+<h2>12.3 YouTube link</h2>
+<p>Edit <code>clip.sh</code>, then <code>./clip.sh</code>. Or post the job yourself and resume the queue. <code>python main.py process URL</code> exists, but it runs the engine on the host, not inside the Docker workflow used on this Mac. Inside Docker the reliable link path is <code>POST /jobs</code>.</p>
+<h2>12.4 Queue, cancel, retry</h2>
+<pre>curl -s http://127.0.0.1:8765/jobs
+curl -s -X POST http://127.0.0.1:8765/queue/resume
+curl -s -X POST http://127.0.0.1:8765/queue/pause
+curl -s -X POST http://127.0.0.1:8765/cancel -H "Content-Type: application/json" -d '{"video_id":"VIDEO_ID"}'
+curl -s -X POST http://127.0.0.1:8765/jobs/JOB_ID/retry</pre>
+<p>There is no dry-run flag. A job either processes or it does not.</p>
+<h2>12.5 Tests</h2>
+<p>The repository has a <code>tests/</code> suite. Running it is for development. The Docker notes show <code>docker compose run --rm engine pytest</code>. That is not required to clip a video.</p>
+
+<h1 id="c13">13. Command and API reference</h1>
+<h2>13.1 main.py</h2>
+<p>Global flag: <code>--config PATH</code>, default the settings file.</p>
+<table>
+  <tr><th>Command</th><th>Arguments</th><th>Purpose</th></tr>
+  <tr><td>process</td><td>url, optional --force</td><td>Process one URL on the host engine. Help text says YouTube URL.</td></tr>
+  <tr><td>serve</td><td>--port default 8765, --host default 127.0.0.1</td><td>Run the local API.</td></tr>
+  <tr><td>run</td><td>none</td><td>Automation daemon.</td></tr>
+  <tr><td>status</td><td>none</td><td>Print processing state.</td></tr>
+  <tr><td>models</td><td>optional use MODEL</td><td>List or switch the Ollama model.</td></tr>
+  <tr><td>channels add/list/remove</td><td>channel</td><td>Watch a channel.</td></tr>
+  <tr><td>auth</td><td>none</td><td>YouTube authorisation.</td></tr>
+  <tr><td>upload</td><td>none</td><td>Upload scheduled clips.</td></tr>
+  <tr><td>mcp</td><td>none</td><td>MCP over stdin/stdout. This is an agent interface, not required for terminal use.</td></tr>
+  <tr><td>render-worker</td><td>optional --pair MAIN CODE</td><td>Render for another machine.</td></tr>
+  <tr><td>outro-backfill</td><td>optional --video</td><td>Add missing end cards.</td></tr>
+</table>
+
+<h2>13.2 Job fields</h2>
+<p>These are HTTP JSON fields, not <code>main.py</code> flags. They are the real control surface for clipping.</p>
+<table>
+  <tr><th>Field</th><th>Default</th><th>Accepted values</th></tr>
+  <tr><td>url</td><td>required for POST /jobs</td><td>YouTube, Twitch, or Kick URL</td></tr>
+  <tr><td>path</td><td>required for POST /videos/local</td><td>path visible to the engine</td></tr>
+  <tr><td>force</td><td>false</td><td>true reprocesses a finished video</td></tr>
+  <tr><td>instructions</td><td>unset</td><td>one sentence, up to the parser’s rules</td></tr>
+  <tr><td>from_time, to_time</td><td>unset</td><td>seconds or clock</td></tr>
+  <tr><td>clip_duration</td><td>unset</td><td>seconds, at least 1</td></tr>
+  <tr><td>clip_count</td><td>unset</td><td>1 to 50 for manual cuts</td></tr>
+  <tr><td>cuts</td><td>unset</td><td>list of start/end pairs</td></tr>
+  <tr><td>crop</td><td>letterbox on manual jobs</td><td>letterbox, center, track</td></tr>
+  <tr><td>captions</td><td>true</td><td>true or false</td></tr>
+  <tr><td>caption_style</td><td>built-in style</td><td>object of style fields</td></tr>
+  <tr><td>min_score</td><td>55</td><td>0 to 100</td></tr>
+  <tr><td>max_clips</td><td>0 means no cap</td><td>API clamps a job value to 1–10</td></tr>
+  <tr><td>focus</td><td>unset</td><td>plain words, up to 600 characters</td></tr>
+  <tr><td>long_clips</td><td>false</td><td>true selects 61–180 s</td></tr>
+  <tr><td>filter</td><td>none</td><td>a preset name from video/filters.py</td></tr>
+  <tr><td>sport</td><td>unset</td><td>soccer or basketball object</td></tr>
+  <tr><td>gaming, podcast, vertical_live</td><td>false</td><td>booleans, with documented conflicts</td></tr>
+  <tr><td>longform</td><td>unset</td><td>mode short_clips, clips_140, highlights, edited_stream</td></tr>
+  <tr><td>whole</td><td>false</td><td>one clip of the whole file</td></tr>
+</table>
+<p>Manual cuts cannot be combined with whole, longform, long clips, sports, a pipeline, rate, edit, or focus. Guided instructions can combine a window with a subject.</p>
+
+<h2>13.3 Useful read endpoints</h2>
+<pre>GET /health
+GET /jobs
+GET /jobs/{id}
+GET /jobs/{id}/log
+GET /videos
+GET /videos/{video_id}/clips
+GET /clips/{id}/captions
+GET /clips/{id}/words
+GET /languages
+GET /sports
+GET /models
+GET /settings</pre>
+
+<h2>13.4 clip.sh</h2>
+<p><code>clip.sh</code> is a local helper in this checkout. It is not part of the upstream CLI parser. It reads <code>YT_URL</code> and <code>INSTRUCTIONS</code>, starts Docker, starts Compose, posts the job, polls, and copies <code>/data/clips</code> to <code>./my-clips</code>. Change those two variables before running it. The checked-in placeholder URL is not a real video.</p>
+
+<h1 id="c14">14. Automation</h1>
+<p>A Zsh loop can clip several local files after the engine is up:</p>
+<pre>for f in /app/inbox/*.mp4; do
+  python3 scripts/cut_local.py "$f" \
+    --instructions "from 0:10 to 0:40 make 2 clips of 10 seconds, no captions" \
+    --channel me
+done</pre>
+<p>The engine itself processes one job at a time. A batch of links can be sent with <code>POST /jobs/batch</code>. The queue can be paused, resumed, and reordered.</p>
+<p>Watch a job without polling by hand:</p>
+<pre>while true; do
+  curl -s http://127.0.0.1:8765/jobs/JOB_ID
+  echo
+  sleep 5
+done</pre>
+<p>Stop the loop with Control+C. That stops the watching loop, not necessarily the job. Cancel the job with <code>POST /cancel</code>.</p>
+<p>Logs:</p>
+<pre>docker compose logs -f engine
+curl -s http://127.0.0.1:8765/jobs/JOB_ID/log</pre>
+<p><code>python main.py run</code> is the host daemon that watches channels. It is a separate automation path from a one-off clip job.</p>
+
+<h1 id="c15">15. Underlying technologies</h1>
+<table>
+  <tr><th>Technology</th><th>Role in this project</th><th>Declared constraint</th></tr>
+  <tr><td>Python</td><td>Engine language</td><td>README source install: 3.10+. Docker image uses the image’s Python.</td></tr>
+  <tr><td>FFmpeg / FFprobe</td><td>Decode, cut, caption burn, encode, probe</td><td>Bundled in the engine image; host install only for a source run</td></tr>
+  <tr><td>yt-dlp</td><td>YouTube, Twitch, Kick download</td><td>&gt;=2026.8.19</td></tr>
+  <tr><td>faster-whisper</td><td>Local speech recognition</td><td>&gt;=1.2.1,&lt;2</td></tr>
+  <tr><td>CTranslate2</td><td>Runtime under faster-whisper</td><td>comes with faster-whisper</td></tr>
+  <tr><td>OpenCV</td><td>Frame handling and crop path</td><td>opencv-python &gt;=4.14,&lt;5</td></tr>
+  <tr><td>Ultralytics YOLOv8</td><td>Pose and person detection</td><td>&gt;=8.4.116,&lt;9</td></tr>
+  <tr><td>PyTorch</td><td>Backend used by detection</td><td>installed as a dependency of the vision stack; Docker image is CPU</td></tr>
+  <tr><td>NumPy</td><td>Signal arrays</td><td>used by analysis modules</td></tr>
+  <tr><td>Ollama</td><td>Local language model server</td><td>Compose service; default settings model gemma:7b</td></tr>
+  <tr><td>FastAPI / Uvicorn</td><td>Local HTTP API</td><td>fastapi &gt;=0.141.1,&lt;1</td></tr>
+  <tr><td>TalkNet</td><td>Active speaker</td><td>third_party/talknet</td></tr>
+  <tr><td>ONNX Runtime</td><td>Voice-turn and OCR models</td><td>&gt;=1.26,&lt;2</td></tr>
+  <tr><td>Piper</td><td>Dubbing voices</td><td>piper-tts &gt;=1.5,&lt;2</td></tr>
+  <tr><td>RapidOCR</td><td>On-screen text, sports and games</td><td>rapidocr-onnxruntime &gt;=1.4.4,&lt;1.5</td></tr>
+</table>
+<p>CUDA libraries in requirements are marked Windows-only. Gradio is not a dependency of this engine. The UI is Electron and React, and is not required for the terminal workflow.</p>
+<p>Independent checks:</p>
+<pre>ffmpeg -version
+ffprobe -v error -show_entries format=duration -of csv=p=0 input.mp4
+docker compose exec ollama ollama list</pre>
+
+<h1 id="c16">16. Apple Silicon</h1>
+<p>This Mac is Apple Silicon. CUDA is an NVIDIA technology and is not available here. The transcriber’s GPU path in source is CUDA. On CPU, <code>whisper.model: auto</code> selects <code>small</code>.</p>
+<p>The Docker workflow pulls an amd64 engine image and runs it under emulation. That is slower and hotter than a native arm64 build. The project Docker notes say a local arm64 build fails because one dependency has no arm64 wheel and the image has no compiler. Do not “fix” that by building locally unless you are prepared to change the image.</p>
+<p>VideoToolbox is the Apple hardware encoder named in <code>video/encoding.py</code>. It can be used only when the FFmpeg process that renders can open it. Inside the emulated Linux container, expect CPU encoding unless a probe proves otherwise. The encoder probe falls back to CPU if a hardware encoder fails.</p>
+<p>PyTorch MPS and Apple Metal are not the acceleration path selected by this project’s Whisper device setting. Do not assume they are used.</p>
+<p>Practical settings for this machine:</p>
+<ul>
+  <li>Prefer manual cuts with <code>no captions</code> and <code>letterbox</code> when you already know the times.</li>
+  <li>Turn captions on only when you need the words. Transcription is the expensive stage.</li>
+  <li>Use crop <code>track</code> only for talking-head footage.</li>
+  <li>Keep Docker memory at least 12 GB. More is better for longer videos.</li>
+  <li>Compose sets <code>CLIPS_STUDIO_PARALLEL_RENDERS=1</code> in this checkout, so clips render one at a time.</li>
+  <li>A first AI run also needs an Ollama model. Manual cuts with captions off do not need the language model.</li>
+</ul>
+<p>Storage: the source file is copied into the engine volume, clips are written beside it, and a codec conversion can write another large file. Leave free disk of several times the source size.</p>
+
+<h1 id="c17">17. Extensions</h1>
+<table>
+  <tr><th>Idea</th><th>Label</th><th>Note</th></tr>
+  <tr><td>Better Whisper size</td><td>B</td><td>Set whisper.model. Larger is slower on CPU.</td></tr>
+  <tr><td>Cloud transcription</td><td>B</td><td>Needs your provider key. Audio leaves the machine.</td></tr>
+  <tr><td>Speaker-coloured captions</td><td>B</td><td>Needs voice models from scripts/fetch_voice_model.py.</td></tr>
+  <tr><td>Dubbing</td><td>B</td><td>Piper voice download on first use.</td></tr>
+  <tr><td>Standalone FFmpeg audio cleanup</td><td>C</td><td>Do it before import. The engine will not denoise.</td></tr>
+  <tr><td>Face recognition</td><td>D or C</td><td>Not present. A separate recogniser would be a new system.</td></tr>
+  <tr><td>Semantic search</td><td>D</td><td>Would need an index over transcripts or frames.</td></tr>
+  <tr><td>Cricket event detection</td><td>D</td><td>Sports code covers soccer and basketball only.</td></tr>
+  <tr><td>Native Mac desktop app</td><td>E</td><td>README: no Mac build.</td></tr>
+</table>
+<p>No extension in this chapter is installed by this manual. The project source was not modified to add them.</p>
+
+<h1 id="c18">18. Practical projects</h1>
+<p>Every project assumes the engine is healthy at <code>http://127.0.0.1:8765</code>. None of them needs an AI chat agent.</p>
+
+<h2>Project 1. Process a local video with exact times</h2>
+<p><strong>Objective:</strong> cut known ranges from a file in <code>inbox</code>.</p>
+<pre>python3 scripts/cut_local.py /app/inbox/Australia-v-England-SnapYT.App.mp4 \
+  --from 1:00 --to 1:30 --duration 10 --count 3 --no-captions \
+  --title Match --channel me
+docker compose cp engine:/data/clips ./my-clips</pre>
+<p><strong>Expected result:</strong> three clips, 1:00–1:10, 1:10–1:20, 1:20–1:30. The script prints the ranges.</p>
+<p><strong>If it fails:</strong> confirm the path starts with <code>/app/</code>, and that health returns ok.</p>
+
+<h2>Project 2. Generate several short clips from a YouTube link</h2>
+<pre>curl -s -X POST http://127.0.0.1:8765/jobs \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://www.youtube.com/watch?v=VIDEO_ID","instructions":"from 1:00 to 3:00 make 5 clips of 20 seconds, no captions","force":true}'
+curl -s -X POST http://127.0.0.1:8765/queue/resume</pre>
+<p>Poll <code>GET /jobs/JOB_ID</code> until done, then copy <code>/data/clips</code>.</p>
+
+<h2>Project 3. Automatic burned captions</h2>
+<p>Repeat Project 1 and omit <code>--no-captions</code>, or use the instruction words <code>with captions</code>. The job will transcribe first. Open the MP4 and confirm words appear on the picture.</p>
+
+<h2>Project 4. Karaoke highlighting</h2>
+<p>Send a job with captions on and <code>caption_style.highlight</code> true. The current word uses <code>highlight_color</code>. This is the implemented karaoke-style caption. It is not a separate file format.</p>
+
+<h2>Project 5. Branded captions</h2>
+<p>Set font, size, colour, and position in <code>caption_style</code>. Add a watermark only if a branding profile already exists; creating one is <code>POST /branding</code>. Do not invent a font outside the whitelist.</p>
+
+<h2>Project 6. SRT files</h2>
+<p>After clips exist, run the translate/export job with subtitles enabled, then copy the export folder out of the container. SRT times are clip-relative, starting at zero for that clip, not at the source timestamp. If export is not configured, the burned MP4 is still the supported caption output.</p>
+
+<h2>Project 7. Face-tracking reframe</h2>
+<p>Use a talking-head video and crop <code>track</code>:</p>
+<pre>python3 scripts/cut_local.py /app/inbox/talk.mp4 \
+  --from 0:10 --to 0:40 --duration 15 --count 2 --crop track \
+  --title Talk --channel me</pre>
+<p>This is slower. For a wide sports frame, use <code>letterbox</code> instead.</p>
+
+<h2>Project 8. Clipping presets</h2>
+<p>Compare three jobs on the same file: exact manual cuts; AI with <code>min_score</code> 55; AI with <code>min_score</code> 75 and <code>max_clips</code> 3. List clips and compare start times and scores.</p>
+
+<h2>Project 9. Inspect moment scores</h2>
+<pre>curl -s http://127.0.0.1:8765/videos/VIDEO_ID/clips</pre>
+<p>Read <code>score</code> and <code>scores</code>. Raise <code>min_score</code> and rerun with <code>force: true</code> if too many weak clips were kept. Manual cuts always score 100 because they were requested, not because the AI judged them.</p>
+
+<h2>Project 10. Extract audio yourself</h2>
+<pre>ffmpeg -i inbox/Australia-v-England-SnapYT.App.mp4 -vn -ac 1 -ar 16000 /tmp/match.wav</pre>
+<p>This does not change the clipper. It shows the audio Whisper would hear. The engine already extracts audio internally.</p>
+
+<h2>Project 11. Multilingual captions</h2>
+<pre>curl -s http://127.0.0.1:8765/languages
+curl -s -X POST http://127.0.0.1:8765/translate \
+  -H "Content-Type: application/json" \
+  -d '{"clip_ids":[CLIP_ID],"languages":["hi"],"stage":"translate"}'</pre>
+<p>Review the translation before an export that burns or writes subtitles. Translation needs the language model.</p>
+
+<h2>Project 12. Speaker-aware captions</h2>
+<p>This needs the voice-turn models and <code>caption_style.second_speaker</code> true. If the models are absent, the second colour will not appear. Face tracking and voice turns are separate: one follows a face, the other colours a voice.</p>
+
+<h2>Project 13. Highlight extraction</h2>
+<pre>curl -s -X POST http://127.0.0.1:8765/jobs \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://www.youtube.com/watch?v=VIDEO_ID","longform":{"mode":"highlights"},"force":true}'
+curl -s -X POST http://127.0.0.1:8765/queue/resume</pre>
+<p>The result is a 16:9 highlight video, not a set of vertical Shorts, unless the job also asks for shorts.</p>
+
+<h2>Project 14. Long video to short clips</h2>
+<ol>
+  <li>Start the engine.</li>
+  <li>If you know the times, run a manual instruction with captions as needed.</li>
+  <li>If you do not know the times, run AI clipping with a min score and a clip cap.</li>
+  <li>List clips, re-render any range that starts or ends badly.</li>
+  <li>Copy the MP4 files out of Docker.</li>
+</ol>
+
+<h1 id="c19">19. Troubleshooting</h1>
+<table>
+  <tr><th>Symptom</th><th>Likely cause</th><th>Check</th><th>What to do</th></tr>
+  <tr><td>docker info cannot connect</td><td>Docker Desktop is not running</td><td>docker info</td><td>open -a Docker and wait</td></tr>
+  <tr><td>no matching manifest for linux/arm64</td><td>Compose asked for an Apple Silicon image</td><td>the pull error text</td><td>export DOCKER_DEFAULT_PLATFORM=linux/amd64 and pull again</td></tr>
+  <tr><td>local image build fails on psutil or gcc</td><td>arm64 build is unsupported</td><td>build log</td><td>pull the published image; do not build</td></tr>
+  <tr><td>port 5173 already in use</td><td>another program holds the UI port</td><td>the compose error</td><td>start only engine and ollama</td></tr>
+  <tr><td>health returns nothing</td><td>engine still starting or crashed</td><td>docker compose logs engine</td><td>wait, then read the log</td></tr>
+  <tr><td>job stays queued</td><td>queue is paused</td><td>GET /queue</td><td>POST /queue/resume</td></tr>
+  <tr><td>already_processed and no new clips</td><td>this video was clipped before</td><td>the job reply</td><td>send force true</td></tr>
+  <tr><td>local path rejected</td><td>path is a Mac path, not a container path</td><td>the 400 reply</td><td>use /app/inbox/...</td></tr>
+  <tr><td>YouTube download fails</td><td>private, deleted, live, or blocked</td><td>job log</td><td>use a finished public video; cookies are an advanced fallback</td></tr>
+  <tr><td>captions missing</td><td>captions false, or no speech</td><td>job payload and transcript</td><td>rerun with captions true</td></tr>
+  <tr><td>captions wrong</td><td>Whisper misheard</td><td>GET captions</td><td>PUT corrected lines</td></tr>
+  <tr><td>crop cuts off the action</td><td>track followed a person, or centre crop</td><td>watch the clip</td><td>rerender with crop letterbox</td></tr>
+  <tr><td>render produces nothing</td><td>Docker memory too low</td><td>Docker resources, job log</td><td>raise memory toward 12 GB or more</td></tr>
+  <tr><td>Mac is hot and slow</td><td>emulation plus Whisper plus tracking</td><td>Activity Monitor</td><td>use manual cuts, captions off, letterbox, one render at a time</td></tr>
+  <tr><td>Ollama model missing</td><td>AI job needs a model</td><td>docker compose exec ollama ollama list</td><td>pull a model; manual cuts with captions off do not need it</td></tr>
+  <tr><td>clip file will not play</td><td>render failed or copy incomplete</td><td>job log, file size</td><td>rerun the job and copy again</td></tr>
+</table>
+<p>FFmpeg codec errors usually mean the file is not a readable video, or the import conversion failed. Re-export the source as H.264 MP4 and import again.</p>
+
+<h1 id="c20">20. Learning roadmap</h1>
+<p><strong>Level 1.</strong> Explain what a clip is, and name the engine address. Exercise: call <code>/health</code>.</p>
+<p><strong>Level 2.</strong> Use <code>cd</code>, paths, and <code>curl</code>. Exercise: print job status.</p>
+<p><strong>Level 3.</strong> Start Docker and Compose. Exercise: stop and start the engine.</p>
+<p><strong>Level 4.</strong> Cut with FFmpeg once by hand, then cut with the engine. Exercise: Project 1.</p>
+<p><strong>Level 5.</strong> Turn captions on, read them, correct one line. Exercise: Projects 3 and 4.</p>
+<p><strong>Level 6.</strong> Run AI clipping and read scores. Exercise: Projects 8 and 9.</p>
+<p><strong>Level 7.</strong> Compare letterbox, center, and track. Exercise: Project 7.</p>
+<p><strong>Level 8.</strong> Extract audio and explain loudnorm. Exercise: Project 10.</p>
+<p><strong>Level 9.</strong> Translate one clip and list sports modes. Exercise: Project 11.</p>
+<p><strong>Level 10.</strong> Run Project 14 without notes, including failure recovery.</p>
+<p>Do not move on until you can do the exercise without copying an explanation you do not understand.</p>
+
+<h1 id="c21">21. Glossary</h1>
+<table>
+  <tr><th>Term</th><th>Meaning in this project</th></tr>
+  <tr><td>Clip</td><td>A rendered time range from the source video.</td></tr>
+  <tr><td>Engine</td><td>The FastAPI process on port 8765.</td></tr>
+  <tr><td>Job</td><td>One queued unit of work, such as process or render.</td></tr>
+  <tr><td>Manual cut</td><td>A range you specified. The scorer is skipped.</td></tr>
+  <tr><td>Guided cut</td><td>A time window plus a subject. The scorer runs inside that window.</td></tr>
+  <tr><td>Transcript</td><td>Whisper’s timed text for a video.</td></tr>
+  <tr><td>ASS</td><td>The subtitle format burned into the clip.</td></tr>
+  <tr><td>SRT / VTT</td><td>Standalone subtitle files written by the subtitle exporter.</td></tr>
+  <tr><td>Letterbox / fit_blur</td><td>Whole frame fitted into a vertical canvas with blur fill.</td></tr>
+  <tr><td>Track</td><td>A crop path that follows a detected subject.</td></tr>
+  <tr><td>TalkNet</td><td>The active-speaker model.</td></tr>
+  <tr><td>Loudnorm</td><td>FFmpeg loudness normalisation toward -14 LUFS.</td></tr>
+  <tr><td>yt-dlp</td><td>The downloader for supported video sites.</td></tr>
+  <tr><td>Ollama</td><td>The local server that runs the language model.</td></tr>
+  <tr><td>Force</td><td>Process a video again even if it was already clipped.</td></tr>
+</table>
+
+<h1 id="c22">22. Command index</h1>
+<table>
+  <tr><th>Command</th><th>Chapter</th></tr>
+  <tr><td>open -a Docker</td><td>11, 12</td></tr>
+  <tr><td>docker compose pull</td><td>11</td></tr>
+  <tr><td>docker compose up -d --no-build engine ollama</td><td>11, 12</td></tr>
+  <tr><td>docker compose cp</td><td>4, 12</td></tr>
+  <tr><td>docker compose logs</td><td>14, 19</td></tr>
+  <tr><td>docker compose stop</td><td>12</td></tr>
+  <tr><td>./clip.sh</td><td>12, 13</td></tr>
+  <tr><td>python3 scripts/cut_local.py</td><td>12, 18</td></tr>
+  <tr><td>python main.py serve / process / models</td><td>13</td></tr>
+  <tr><td>curl /health /jobs /queue/resume</td><td>12, 13</td></tr>
+  <tr><td>curl /videos/.../clips</td><td>9, 13</td></tr>
+  <tr><td>curl /clips/.../captions</td><td>5</td></tr>
+  <tr><td>curl /translate</td><td>5, 18</td></tr>
+  <tr><td>ffmpeg</td><td>4, 7, 15</td></tr>
+  <tr><td>ollama pull / ollama list</td><td>11, 19</td></tr>
+</table>
+
+<h1 id="c23">23. Source references</h1>
+<ul>
+  <li><code>main.py</code> — host CLI parser.</li>
+  <li><code>server/api.py</code> — HTTP fields and routes.</li>
+  <li><code>server/jobs.py</code> — job options applied to a run.</li>
+  <li><code>core/pipeline.py</code> — download, transcribe, analyse, render.</li>
+  <li><code>core/manual_cuts.py</code> — timestamps and instruction parsing.</li>
+  <li><code>sources/youtube.py</code> — YouTube download and live refusal.</li>
+  <li><code>transcription/transcriber.py</code> — Whisper settings and word timestamps.</li>
+  <li><code>analysis/audio_features.py</code>, <code>analysis/visual_features.py</code>, <code>analysis/fusion.py</code> — signals and scoring.</li>
+  <li><code>analysis/intent.py</code> — focus adds weight and does not delete clips.</li>
+  <li><code>video/cutter.py</code>, <code>video/cropper.py</code>, <code>video/tracker.py</code>, <code>video/asd.py</code>, <code>video/captions.py</code>, <code>video/encoding.py</code>, <code>video/filters.py</code>.</li>
+  <li><code>video_editor/timeline.py</code> — edit list.</li>
+  <li><code>multilingual/subtitles.py</code>, <code>multilingual/languages.py</code>, <code>multilingual/dub.py</code>.</li>
+  <li><code>config/settings.yaml</code> — defaults.</li>
+  <li><code>requirements.txt</code> — dependency constraints.</li>
+  <li><code>docker-compose.yml</code>, <code>docs/DOCKER.md</code> — Mac Docker limits.</li>
+  <li><code>scripts/cut_local.py</code>, <code>clip.sh</code> — terminal helpers in this checkout.</li>
+  <li><code>README.md</code>, <code>ARCHITECTURE.md</code>, <code>docs/API.md</code> — secondary docs, checked against source.</li>
+</ul>
+<p class="small">End of manual. Features not listed as implemented should be treated as absent until the source shows otherwise.</p>
+
+</body>
+</html>

@@ -43,6 +43,15 @@ class JobIn(BaseModel):
     url: str
     force: bool = False
     max_clips: int | None = None  # per-job override of clips.max_clips_per_video
+    # Manual cuts: the person names the window and the clip size, and the
+    # scorer is not asked. Times are seconds or a clock ("1:30").
+    from_time: str | float | None = None
+    to_time: str | float | None = None
+    clip_duration: float | None = None
+    clip_count: int | None = None
+    cuts: list | None = None
+    crop: str | None = None  # letterbox | center | track, for a manual job
+    instructions: str | None = None  # one sentence: timestamps, clip size, and what to clip
     caption_style: dict | None = None  # style applied to every clip of this job
     captions: bool | None = None  # burn captions into this job's clips (default true)
     long_clips: bool | None = None  # 61-180s clips (TikTok monetization needs >60s)
@@ -86,6 +95,13 @@ class JobPatch(BaseModel):
 
     whole: bool | None = None
     max_clips: int | None = None
+    from_time: str | float | None = None
+    to_time: str | float | None = None
+    clip_duration: float | None = None
+    clip_count: int | None = None
+    cuts: list | None = None
+    crop: str | None = None
+    instructions: str | None = None
     caption_style: dict | None = None
     captions: bool | None = None
     long_clips: bool | None = None
@@ -124,6 +140,13 @@ class BatchItemIn(BaseModel):
     url: str
     force: bool = False
     max_clips: int | None = None
+    from_time: str | float | None = None
+    to_time: str | float | None = None
+    clip_duration: float | None = None
+    clip_count: int | None = None
+    cuts: list | None = None
+    crop: str | None = None
+    instructions: str | None = None
     caption_style: dict | None = None
     captions: bool | None = None
     long_clips: bool | None = None
@@ -253,6 +276,13 @@ class LocalVideoIn(BaseModel):
     focus: str | None = None
     sport: dict | str | None = None
     max_clips: int | None = None
+    from_time: str | float | None = None
+    to_time: str | float | None = None
+    clip_duration: float | None = None
+    clip_count: int | None = None
+    cuts: list | None = None
+    crop: str | None = None
+    instructions: str | None = None
     force: bool = False
     webhook_url: str | None = None
     webhook_secret: str | None = None
@@ -485,10 +515,38 @@ def _process_options(body, into: dict | None = None, data_dir: Path | None = Non
     chosen to rate or understand the moments or to suggest edits for the
     clips) must be installed."""
     payload: dict = dict(into or {})
+    from core.manual_cuts import (
+        ManualCutError, clean_manual, merge_instruction_fields, wants_manual,
+    )
+
+    if getattr(body, "instructions", None):
+        try:
+            merge_instruction_fields(body)
+        except ManualCutError as e:
+            raise HTTPException(400, str(e)) from e
+        payload["instructions"] = str(body.instructions)[:600]
     if getattr(body, "whole", None) is not None:
         payload["whole"] = body.whole
     if getattr(body, "max_clips", None) is not None:
         payload["max_clips"] = max(1, min(10, body.max_clips))
+    guided = (
+        getattr(body, "_instruction_mode", "") == "guided"
+        or (bool(getattr(body, "focus", None)) and wants_manual(body))
+    )
+    if guided:
+        try:
+            plan = clean_manual(body) if wants_manual(body) else {}
+        except ManualCutError as e:
+            raise HTTPException(400, str(e)) from e
+        if getattr(body, "focus", None):
+            plan["focus"] = str(body.focus)[:600]
+        payload["guided"] = plan
+        payload.pop("manual", None)
+    elif wants_manual(body):
+        try:
+            payload["manual"] = clean_manual(body)
+        except ManualCutError as e:
+            raise HTTPException(400, str(e)) from e
     if getattr(body, "caption_style", None):
         payload["caption_style"] = body.caption_style
     if getattr(body, "captions", None) is not None:
@@ -603,6 +661,14 @@ def _process_options(body, into: dict | None = None, data_dir: Path | None = Non
     if payload.get("whole") and any(payload.get(key) for key in
                                     ("longform", "long_clips", "sport", "pipeline", "rate", "edit")):
         raise HTTPException(400, "Whole clips can't be combined with Longform, long clips, Sports, a pipeline, Rate or Suggest edits.")
+    if payload.get("manual") and any(payload.get(key) for key in
+                                     ("whole", "longform", "long_clips", "sport", "pipeline", "rate", "edit", "focus")):
+        raise HTTPException(400, "Manual cuts can't be combined with a whole clip, Longform, long clips, "
+                                 "Sports, a pipeline, Rate, Suggest edits, or a clip direction.")
+    if payload.get("guided") and any(payload.get(key) for key in
+                                     ("whole", "longform", "sport", "pipeline", "manual")):
+        raise HTTPException(400, "A guided clip window can't be combined with a whole clip, Longform, "
+                                 "Sports, a pipeline, or exact manual cuts.")
     # Vertical Live keeps a finished 9:16 layout as it is; Podcast reframes a
     # multi-camera set and Longform makes 16:9. Asking for both is a mistake
     # worth saying out loud rather than quietly picking one.
