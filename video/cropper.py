@@ -28,9 +28,11 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from core import cancel
 from core.binaries import ffmpeg
 from video.capture import video_capture
 from video.encoding import audio_filter_args, final_movflags, video_encoder_args
+from video.fonts import subtitles_filter
 
 CAM_H = 672    # webcam band height in the 1080x1920 split layout (35%)
 GAME_H = 1248  # gameplay band height (65%)
@@ -117,7 +119,7 @@ def _render_fit_blur(
     )
     filters = f"[0:v]split=2[a][b];[a]{bg}[bg];[b]{fg}[fg];[bg][fg]overlay=0:(H-h)/2,setsar=1[v]"
     if ass_path is not None:
-        filters += f";[v]subtitles={ass_path.name}[v2]"
+        filters += f";[v]{subtitles_filter(ass_path)}[v2]"
         vout = "[v2]"
     else:
         vout = "[v]"
@@ -240,6 +242,11 @@ def _render_tracked(
             written = 0
 
             def emit(frame, frame_idx: int) -> None:
+                # A clip is minutes of frames on a CPU-only PC, and several
+                # render at once: without a check here Cancel waited for every
+                # one to finish (#364). Raising stops the frames, and
+                # _run_ffmpeg_piped stops FFmpeg on the way out.
+                cancel.check_active()
                 t = frame_idx / fps
                 if composer is not None:
                     width = _interpolate(zoom, t) if zoom and not banded else crop_w / src_w
@@ -263,6 +270,8 @@ def _render_tracked(
                 for frame_idx, frame in sampled_frames(clip_path, 1, src_w, src_h):
                     emit(frame, frame_idx)
                     written += 1
+            except cancel.CancelledError:
+                raise  # a Cancel, not a decoder failure: no CPU fallback
             except Exception as e:
                 print(f"      (GPU decode unavailable, using CPU: {e})")
 
@@ -304,7 +313,7 @@ def _render_tracked(
                 f"[bg][fg]overlay=0:{top},setsar=1[v]"
             )
             if ass_path is not None:
-                filters += f";[v]subtitles={ass_path.name}[v]"
+                filters += f";[v]{subtitles_filter(ass_path)}[v]"
             cmd = [
                 ffmpeg(), "-y",
                 *pipe_in,                         # cropped frames on stdin
@@ -333,7 +342,7 @@ def _render_tracked(
         if vf_extra:
             vf += f",{vf_extra}"
         if ass_path is not None:
-            vf += f",subtitles={ass_path.name}"
+            vf += f",{subtitles_filter(ass_path)}"
         cmd = [
             ffmpeg(), "-y",
             *pipe_in,                         # cropped frames on stdin
@@ -526,7 +535,7 @@ def _render_split(
     if vf_extra:
         filters += f";[v]{vf_extra}[v]"
     if ass_path is not None:
-        filters += f";[v]subtitles={ass_path.name}[v]"
+        filters += f";[v]{subtitles_filter(ass_path)}[v]"
 
     cmd = [
         ffmpeg(), "-y",
@@ -588,6 +597,15 @@ def _run_ffmpeg_piped(cmd: list[str], ass_path: Path | None, produce) -> None:
         produce(proc.stdin.write)
     except (BrokenPipeError, OSError):
         pass  # ffmpeg died early; its stderr below is the real error
+    except cancel.CancelledError:
+        # Cancelled partway (#364): stop FFmpeg rather than let it finish a
+        # short clip from the frames it has, which would look like a real one.
+        proc.kill()
+        proc.wait()
+        # Nor leave the half-written file: with no end card it sits at the
+        # clip's own name. Both callers end the command with the output.
+        Path(cmd[-1]).unlink(missing_ok=True)
+        raise
     finally:
         try:
             proc.stdin.close()

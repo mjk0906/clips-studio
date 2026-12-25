@@ -28,6 +28,8 @@ import { basename, join } from 'node:path'
 import { isInstallingUpdate, setupUpdater } from './updater'
 import { isMicrosoftStore } from './distribution'
 import { dropStalePartials } from './stalePartials'
+import { closeEditor, confirmQuitWhileExporting, editorRunning, setupEditor, watchEditorWindow } from './editor'
+import { noteEngineLog, noteOllamaLog, openEngineLog, shouldRestartEngine } from './engineLog'
 
 const API_PORT = 8765
 
@@ -51,6 +53,13 @@ let ollama: ChildProcess | null = null
 // same CLIPS_KITTY_SESSION_SECRET in both terminals. It is not a password
 // against software already running as the user: see plugins/session.py.
 const SESSION_SECRET = process.env.CLIPS_KITTY_SESSION_SECRET || randomBytes(32).toString('hex')
+// Live edits on the project the editor shows (step KL, ./editorLive.ts): a
+// second secret, shared by this process and the engine only (decision ED26),
+// so the engine never holds the editor's token and a script holding the
+// session secret can't pose as this process. Never written anywhere; a
+// developer with BACKEND_EXTERNAL=1 sets the same CLIPS_KITTY_BRIDGE_SECRET in
+// both terminals (without it, changes close and reopen the editor as before).
+const BRIDGE_SECRET = process.env.CLIPS_KITTY_BRIDGE_SECRET || randomBytes(32).toString('hex')
 
 // ---- keep watching in the tray (opt-in) ------------------------------------
 //
@@ -305,9 +314,22 @@ function startOllama(): void {
   })
   // The child has its own handle on the file now.
   if (log !== null) closeSync(log)
-  ollama.on('error', (e) => console.error(`bundled Ollama could not start: ${e.message}`))
-  ollama.on('exit', (code) => {
-    if (code !== 0 && code !== null) console.error(`Ollama exited with code ${code}`)
+  // How it failed goes in ollama.log too: an installed app has no console,
+  // so these lines used to reach nobody (#341). Not when this app stopped it
+  // (stopChildren lets go of it first, and taskkill's exit code means nothing).
+  const child = ollama
+  const logDir = log === null ? null : join(dataDir, 'logs')
+  child.on('error', (e) => {
+    console.error(`bundled Ollama could not start: ${e.message}`)
+    if (logDir !== null) noteOllamaLog(logDir, `Clips Kitty could not start Ollama: ${e.message}`)
+  })
+  child.on('exit', (code) => {
+    if (code !== 0 && code !== null) {
+      console.error(`Ollama exited with code ${code}`)
+      if (logDir !== null && ollama === child && !quitting) {
+        noteOllamaLog(logDir, `--- Ollama exited with code ${code} ---`)
+      }
+    }
   })
 }
 
@@ -358,7 +380,9 @@ function setAsideBigOllamaLog(): void {
   }
 }
 
-function startBackend(): void {
+/** startBackend: `restart` is true for the one restart after the engine died
+ *  on start-up (see shouldRestartEngine), so it is never restarted again. */
+function startBackend(restart = false): void {
   // Windows gives a spawned process the system locale's encoding, which is
   // cp1252 on most Western installs — and printing a title with an emoji in
   // it then throws UnicodeEncodeError and kills the backend. A developer's
@@ -369,7 +393,8 @@ function startBackend(): void {
     ...process.env,
     PYTHONIOENCODING: 'utf-8',
     PYTHONUTF8: '1',
-    CLIPS_KITTY_SESSION_SECRET: SESSION_SECRET
+    CLIPS_KITTY_SESSION_SECRET: SESSION_SECRET,
+    CLIPS_KITTY_BRIDGE_SECRET: BRIDGE_SECRET
   }
   // The engine runs a pipeline's Python script when this is set
   // (_clipskitty_script_host.py). Only pipeline processes get it; the engine
@@ -383,16 +408,24 @@ function startBackend(): void {
 
   // Dev: run the repo's Python directly (repo root is one level up from ui/).
   // Packaged: run the frozen backend exe shipped in resources/backend/.
+  let engineLogDir: string | null = null
   if (app.isPackaged) {
     const exe = join(process.resourcesPath, 'backend', 'api.exe')
+    // Its stderr goes to engine.log beside ollama.log (see openEngineLog), so
+    // an engine that dies before it answers leaves the reason behind.
+    const logDir = appLogsFolder()
+    const log = openEngineLog(logDir, restart)
+    if (log !== null) engineLogDir = logDir
     // The backend is built as a console app so its prints have somewhere to
     // go (a windowed build gives it no stdout, and every print() then
     // throws). windowsHide keeps that console from flashing up at the user.
     backend = spawn(exe, ['serve', '--port', String(API_PORT)], {
-      stdio: 'ignore',
+      stdio: log === null ? 'ignore' : ['ignore', 'ignore', log],
       env: backendEnv,
       windowsHide: true
     })
+    // The child has its own handle on the file now.
+    if (log !== null) closeSync(log)
   } else if (process.env.BACKEND_EXTERNAL !== '1') {
     const repoRoot = join(app.getAppPath(), '..')
     backend = spawn('python', ['main.py', 'serve', '--port', String(API_PORT)], {
@@ -401,8 +434,31 @@ function startBackend(): void {
       env: backendEnv
     })
   }
-  backend?.on('exit', (code) => {
-    if (code !== 0 && code !== null) console.error(`backend exited with code ${code}`)
+  const child = backend
+  const startedAt = Date.now()
+  child?.on('error', (e) => {
+    console.error(`backend could not start: ${e.message}`)
+    if (engineLogDir !== null) noteEngineLog(engineLogDir, `Clips Kitty could not start the engine: ${e.message}`)
+  })
+  child?.on('exit', (code) => {
+    // Stopped by this app: stopChildren lets go of it before taskkill, whose
+    // exit code says nothing about the engine.
+    const stopping = quitting || backend !== child
+    if (code !== 0 && code !== null) {
+      console.error(`backend exited with code ${code}`)
+      if (engineLogDir !== null && !stopping) noteEngineLog(engineLogDir, `--- the engine exited with code ${code} ---`)
+    }
+    // The installed engine dying right after it started is restarted once
+    // (#341). Never again after that, so a broken install can't loop.
+    if (!app.isPackaged) return
+    if (shouldRestartEngine({ code, ranMs: Date.now() - startedAt, restarted: restart, stopping })) {
+      console.error('restarting the engine once')
+      if (engineLogDir !== null) {
+        noteEngineLog(engineLogDir, '--- it stopped within 30 seconds of starting, so Clips Kitty is starting it once more ---')
+      }
+      backend = null
+      startBackend(true)
+    }
   })
 }
 
@@ -423,6 +479,8 @@ function createWindow(): void {
 
   mainWindow = win
   setupUpdater(win)
+  // Clips Kitty Editor draws inside this window (ui/src/main/editor.ts).
+  watchEditorWindow(win)
 
   // With "keep watching" on and channels actually being watched, closing
   // hides the window and the backend keeps running. Otherwise closing quits,
@@ -477,6 +535,13 @@ function createWindow(): void {
     return { action: 'deny' }
   })
 
+  // The app's page never navigates away from itself: a file dropped on the
+  // window used to replace the app with that file (the renderer guards drops
+  // too, in main.tsx). Reloads, dev included, are not navigations.
+  win.webContents.on('will-navigate', (e, url) => {
+    if (url !== win.webContents.getURL()) e.preventDefault()
+  })
+
   // Electron ships no right-click menu at all — text boxes need one.
   win.webContents.on('context-menu', (_event, params) => {
     if (params.isEditable) {
@@ -513,9 +578,11 @@ ipcMain.handle('pick-audio-file', async () => {
   return result.canceled ? null : result.filePaths[0]
 })
 
-ipcMain.handle('pick-video-file', async () => {
+// `title`: the caller's own words (already translated), for a use that makes
+// no clips (the Editor page's "Edit a file from your PC", FL2 D6).
+ipcMain.handle('pick-video-file', async (_event, title?: unknown) => {
   const result = await dialog.showOpenDialog({
-    title: 'Choose a video to make clips from',
+    title: typeof title === 'string' && title.trim() && title.length <= 200 ? title : 'Choose a video to make clips from',
     properties: ['openFile'],
     filters: [
       { name: 'Video', extensions: ['mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v', 'ts', 'flv'] },
@@ -776,6 +843,26 @@ ipcMain.handle('read-clipboard-key', () => {
 
 ipcMain.handle('get-downloads-path', () => app.getPath('downloads'))
 
+/** The folder engine.log and ollama.log are in: the default data folder's
+ *  logs, %LOCALAPPDATA%\Clips Studio\data\logs. */
+function appLogsFolder(): string {
+  const localAppData = process.env.LOCALAPPDATA ?? join(app.getPath('home'), 'AppData', 'Local')
+  return join(localAppData, 'Clips Studio', 'data', 'logs')
+}
+
+// Setup's "Open logs folder" when the engine isn't running (#341): the path
+// is fixed here, never taken from the page, so nothing else can be opened.
+ipcMain.handle('logs-folder', () => appLogsFolder())
+ipcMain.handle('open-logs-folder', async () => {
+  const dir = appLogsFolder()
+  try {
+    mkdirSync(dir, { recursive: true })
+  } catch {
+    // openPath says below whether it can be opened.
+  }
+  return (await shell.openPath(dir)) === ''
+})
+
 // The plugin-manager session secret, for this app's own pages only: the
 // window loads the bundled renderer (file:) or, in development, the Vite
 // server, and anything else asking gets nothing.
@@ -874,6 +961,7 @@ if (!app.requestSingleInstanceLock()) {
     // the engine means the first preflight is more likely to find it up.
     startOllama()
     startBackend()
+    setupEditor({ window: () => mainWindow, apiPort: API_PORT, secret: SESSION_SECRET, bridgeSecret: BRIDGE_SECRET })
     createWindow()
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -882,8 +970,12 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 app.on('window-all-closed', () => {
-  stopChildren()
-  app.quit()
+  // Normally the editor has already been asked to save and leave on the way
+  // here (before-quit). If not, it is asked now, for at most 3 s.
+  void closeEditor(3000).finally(() => {
+    stopChildren()
+    app.quit()
+  })
 })
 
 // Every quit comes through here: closing the window, the tray's Quit, File >
@@ -905,9 +997,14 @@ app.on('before-quit', (event) => {
     const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null
     const parent = win && (win.isVisible() || !tray) ? win : null
     // confirmQuit waits at most 2 s for the engine, then quits without asking.
+    // Then, when Clips Kitty Editor is exporting, whether to stop that; and
+    // the editor is asked to save and leave (host.close) before the engine
+    // and Ollama are stopped.
     void confirmQuit(parent)
       .catch(() => true)
-      .then((quit) => {
+      .then(async (quit) => {
+        if (quit && editorRunning()) quit = await confirmQuitWhileExporting(parent).catch(() => true)
+        if (quit) await closeEditor(10000).catch(() => undefined)
         askingToQuit = false
         if (!quit) return
         quitting = true

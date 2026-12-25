@@ -2,7 +2,7 @@
 
 Thanks for helping! Clips Kitty is a local-first AI clipping app. Python
 FastAPI backend + Electron/React UI. Issues labeled
-[`good-first-issue`](../../labels/good-first-issue) are small and
+[`good first issue`](../../labels/good%20first%20issue) are small and
 well-scoped if you want a place to start.
 
 ## Fixing a bug from a Feedback Hub report
@@ -183,12 +183,12 @@ canonical issue so reactions concentrate in one place.
 
 ## Licence
 
-Clips Kitty is **AGPL-3.0**, and contributions are accepted under the same
+Clips Kitty is **Apache-2.0**, and contributions are accepted under the same
 terms: opening a PR means you are licensing your change that way.
 
-Practically: your work stays available to the creators this was built for,
-and nobody can take the project closed.
+Practically: anyone can use, change and fork your work, commercial use
+included, as long as they keep the LICENSE and NOTICE files.
 
 Adding a dependency? Check its licence first. Anything the installer bundles
-has to be compatible with AGPL-3.0, and a new one belongs in the third-party
+needs a licence that lets us ship it, and a new one belongs in the third-party
 list in [NOTICE](NOTICE).
